@@ -14,7 +14,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     // Couleurs
     const C_DIAL  = 0xF4F4F0;
     const C_INK   = 0x111111;
-    const C_NUM   = 0x2B2B2B;   // chiffres : noir adouci
+    const C_NUM   = 0x111111;   // chiffres : noir franc, comme la référence
     const C_RED   = 0xD93A1F;
     const C_BLUE  = 0x1C2E8C;
     const C_GREY  = 0x8A8A8A;
@@ -144,25 +144,20 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         line(dc, ital(aDeg, r, p - sw, r1), ital(aDeg, r, p + sw, r1));
     }
 
-    // Trait aux bouts arrondis : rend les chiffres plus doux
+    // Trait de chiffre (bouts nets, finis par les empattements)
     function softLine(dc as Dc, p1 as Graphics.Point2D, p2 as Graphics.Point2D, pen as Number) as Void {
         dc.setPenWidth(pen);
         line(dc, p1, p2);
-        var r = pen / 2.0;
-        dc.fillCircle(p1[0], p1[1], r);
-        dc.fillCircle(p2[0], p2[1], r);
     }
 
     function drawNumeral(dc as Dc, txt as String, aDeg as Float) as Void {
         var r1 = squareR(aDeg, 104.0 * _s) + 7 * _s;
         var r2 = 179.0 * _s;
-        // Hauteur limitée : chiffres moins allongés
-        if (r2 - r1 > 42.0 * _s) { r1 = r2 - 42.0 * _s; }
-        var wI = 8.0 * _s;
-        var wV = 20.0 * _s;
+        var wI = 9.0 * _s;
+        var wV = 22.0 * _s;
         var gap = 3.0 * _s;
-        var thick = (5 * _s).toNumber();
-        var thin = (1.6 * _s).toNumber();
+        var thick = (7 * _s).toNumber();
+        var thin = (2 * _s).toNumber();
         if (thin < 1) { thin = 1; }
 
         var chars = txt.toCharArray();
@@ -189,7 +184,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             }
             // Petits empattements fins aux extrémités de chaque trait
             dc.setPenWidth(thin);
-            var sw = 3.0 * _s;
+            var sw = 4.5 * _s;
             if (ch == 'I') {
                 serif(dc, aDeg, r1, x + w / 2, sw, r1);
                 serif(dc, aDeg, r2, x + w / 2, sw, r1);
