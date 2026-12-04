@@ -148,11 +148,11 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var r2 = 179.0 * _s;
         // Hauteur limitée : chiffres moins allongés
         if (r2 - r1 > 42.0 * _s) { r1 = r2 - 42.0 * _s; }
-        var wI = 10.0 * _s;
-        var wV = 25.0 * _s;
+        var wI = 8.0 * _s;
+        var wV = 20.0 * _s;
         var gap = 3.0 * _s;
-        var thick = (8 * _s).toNumber();
-        var thin = (3 * _s).toNumber();
+        var thick = (5 * _s).toNumber();
+        var thin = (1.6 * _s).toNumber();
         if (thin < 1) { thin = 1; }
 
         var chars = txt.toCharArray();
@@ -182,7 +182,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             }
             // Petits empattements fins aux extrémités de chaque trait
             dc.setPenWidth(thin);
-            var sw = 3.5 * _s;
+            var sw = 3.0 * _s;
             if (ch == 'I') {
                 serif(dc, aDeg, r1, x + w / 2, sw, r1);
                 serif(dc, aDeg, r2, x + w / 2, sw, r1);
