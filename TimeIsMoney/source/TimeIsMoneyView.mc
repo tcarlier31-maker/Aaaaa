@@ -14,7 +14,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     // Couleurs
     const C_DIAL  = 0xF4F4F0;
     const C_INK   = 0x111111;
-    const C_RED   = 0xE0261E;
+    const C_RED   = 0xD93A1F;
     const C_BLUE  = 0x1C2E8C;
     const C_GREY  = 0x8A8A8A;
 
@@ -32,9 +32,11 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         "S" => [[9.5, 2, 7, 0, 3, 0.2, 0.5, 3, 2, 6, 8, 8, 10, 11, 7.5, 14, 3, 14, 0, 12]],
         "O" => [[6, 0, 2, 1, 0, 6, 1, 12, 5, 14, 9, 12, 10, 6, 8.5, 1.5, 5, 0.2, 3, 1]],
         "N" => [[0, 14, 0.5, 6, 0, 0, 5, 7, 10, 14, 9.5, 6, 10, 0]],
-        "Y" => [[0, 0, 2.5, 5, 5, 7.5, 8, 4, 10, 0], [5, 7.5, 4.8, 11, 4.5, 14]]
+        "Y" => [[0, 0, 2.5, 5, 5, 7.5, 8, 4, 10, 0], [5, 7.5, 4.8, 11, 4.5, 14]],
+        // "1" = grand I à barres (le I de "IS" sur la référence)
+        "1" => [[0, 0.8, 4, 0.2, 8, 0], [4, 0.3, 4.3, 7, 3.8, 13.6], [0, 14, 4, 13.6, 8.5, 13.2]]
     };
-    const ADV = { "I" => 6.0 };            // largeur par défaut : 11
+    const ADV = { "I" => 6.0, "1" => 8.5 };            // largeur par défaut : 11
     // Irrégularités "humaines" par position de lettre : rotation, taille, ligne
     const VAR_ROT = [-4.0, 3.0, -2.0, 5.0, -3.0];
     const VAR_SC  = [1.0, 0.94, 1.07, 0.97, 1.04];
@@ -81,11 +83,11 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         dc.setColor(C_DIAL, C_DIAL);
         dc.clear();
 
-        drawTag(dc);
         drawTrack(dc);
         for (var i = 0; i < 12; i++) {
             drawNumeral(dc, NUMERALS[i], i * 30.0);
         }
+        drawTag(dc);
         drawInfo(dc);
         drawHands(dc, clock, true);
     }
@@ -130,13 +132,13 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         }
     }
 
-    // ---------- Chiffres romains rayonnants (italiques) ----------
+    // ---------- Chiffres romains rayonnants ----------
 
-    const SLANT = 0.24; // inclinaison de l'italique (décalage / hauteur)
+    const SLANT = 0.0;  // inclinaison de l'italique (décalage / hauteur)
 
     // Comme polar(), mais incliné : plus on monte vers le bord, plus on décale
     function ital(aDeg as Float, r as Float, p as Float, r1 as Float) as Graphics.Point2D {
-        return polar(aDeg, r, p + (r - r1) * SLANT - 8.0 * _s);
+        return polar(aDeg, r, p + (r - r1) * SLANT);
     }
 
     function drawNumeral(dc as Dc, txt as String, aDeg as Float) as Void {
@@ -190,26 +192,17 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
 
     // Coulures par lettre : [x, y, longueur] dans la grille 10 x 14
     const DRIPS = {
-        "T" => [],
-        "I" => [[2.4, 14, 2]],
-        "M" => [[10, 14, 3]],
-        "E" => [[1, 14, 2]],
-        "S" => [],
-        "O" => [],
-        "N" => [[0, 14, 3]],
-        "Y" => [[5, 14, 2]]
+        "T" => [], "I" => [], "M" => [], "E" => [], "S" => [],
+        "O" => [], "N" => [], "Y" => [], "1" => []
     };
 
     // Le tag tient dans le carré central.
     function drawTag(dc as Dc) as Void {
-        // Ombre rouge sombre décalée, puis rouge vif par-dessus
-        for (var pass = 0; pass < 2; pass++) {
-            var off = (pass == 0) ? 2.0 * _s : 0.0;
-            dc.setColor(pass == 0 ? C_RED_DARK : C_RED, Graphics.COLOR_TRANSPARENT);
-            drawWord(dc, "TIME", 2.9, -52.0, off);
-            drawWord(dc, "IS", 3.1, 0.0, off);
-            drawWord(dc, "MONEY", 2.3, 50.0, off);
-        }
+        // Marqueur rouge-orangé, à plat, par-dessus le carré comme sur la référence
+        dc.setColor(C_RED, Graphics.COLOR_TRANSPARENT);
+        drawWord(dc, "TIME", 3.8, -50.0, 0.0);
+        drawWord(dc, "1S", 4.2, -2.0, 0.0);
+        drawWord(dc, "MONEY", 3.0, 52.0, 0.0);
     }
 
     // Lissage de Chaikin : arrondit une polyligne (x0, y0, x1, y1, ...)
@@ -240,7 +233,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             totalW += (a != null ? a : 11.0) + gapW;
         }
         totalW *= k;
-        var pen = (2.4 * k).toNumber();
+        var pen = (3.6 * k).toNumber();
         var rad = pen / 2.0;
         var ang = Math.toRadians(-6.0);
         var cs = Math.cos(ang);
@@ -320,8 +313,8 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var date = short3(info.day_of_week) + " " + info.day.toString() + " " + short3(info.month);
         var cond = getCondition();
         var top = getTemperature() + (cond.length() > 0 ? " " + cond : "");
-        drawSmall(dc, _cy + 80 * _s, date);
-        drawSmall(dc, _cy - 80 * _s, top);
+        drawSmall(dc, _cy + 84 * _s, date);
+        drawSmall(dc, _cy - 85 * _s, top);
     }
 
     // État du ciel en un mot court
