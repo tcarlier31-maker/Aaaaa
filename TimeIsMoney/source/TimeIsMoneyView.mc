@@ -14,6 +14,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     // Couleurs
     const C_DIAL  = 0xF4F4F0;
     const C_INK   = 0x111111;
+    const C_NUM   = 0x2B2B2B;   // chiffres : noir adouci
     const C_RED   = 0xD93A1F;
     const C_BLUE  = 0x1C2E8C;
     const C_GREY  = 0x8A8A8A;
@@ -143,6 +144,15 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         line(dc, ital(aDeg, r, p - sw, r1), ital(aDeg, r, p + sw, r1));
     }
 
+    // Trait aux bouts arrondis : rend les chiffres plus doux
+    function softLine(dc as Dc, p1 as Graphics.Point2D, p2 as Graphics.Point2D, pen as Number) as Void {
+        dc.setPenWidth(pen);
+        line(dc, p1, p2);
+        var r = pen / 2.0;
+        dc.fillCircle(p1[0], p1[1], r);
+        dc.fillCircle(p2[0], p2[1], r);
+    }
+
     function drawNumeral(dc as Dc, txt as String, aDeg as Float) as Void {
         var r1 = squareR(aDeg, 104.0 * _s) + 7 * _s;
         var r2 = 179.0 * _s;
@@ -161,22 +171,19 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             total += (chars[i] == 'I' ? wI : wV) + (i > 0 ? gap : 0);
         }
 
-        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(C_NUM, Graphics.COLOR_TRANSPARENT);
         var x = -total / 2;
         for (var i = 0; i < chars.size(); i++) {
             var ch = chars[i];
             var w = (ch == 'I') ? wI : wV;
             if (ch == 'I') {
-                dc.setPenWidth(thick);
-                line(dc, ital(aDeg, r1, x + w / 2, r1), ital(aDeg, r2, x + w / 2, r1));
+                softLine(dc, ital(aDeg, r1, x + w / 2, r1), ital(aDeg, r2, x + w / 2, r1), thick);
             } else if (ch == 'V') {
-                dc.setPenWidth(thick);
-                line(dc, ital(aDeg, r2, x, r1), ital(aDeg, r1, x + w / 2, r1));
+                softLine(dc, ital(aDeg, r2, x, r1), ital(aDeg, r1, x + w / 2, r1), thick);
                 dc.setPenWidth(thin);
                 line(dc, ital(aDeg, r2, x + w, r1), ital(aDeg, r1, x + w / 2, r1));
             } else {
-                dc.setPenWidth(thick);
-                line(dc, ital(aDeg, r2, x, r1), ital(aDeg, r1, x + w, r1));
+                softLine(dc, ital(aDeg, r2, x, r1), ital(aDeg, r1, x + w, r1), thick);
                 dc.setPenWidth(thin);
                 line(dc, ital(aDeg, r2, x + w, r1), ital(aDeg, r1, x, r1));
             }
