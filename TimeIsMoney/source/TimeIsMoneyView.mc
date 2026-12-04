@@ -122,11 +122,18 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         }
     }
 
-    // ---------- Chiffres romains rayonnants ----------
+    // ---------- Chiffres romains rayonnants (italiques) ----------
+
+    const SLANT = 0.24; // inclinaison de l'italique (décalage / hauteur)
+
+    // Comme polar(), mais incliné : plus on monte vers le bord, plus on décale
+    function ital(aDeg as Float, r as Float, p as Float, r1 as Float) as Graphics.Point2D {
+        return polar(aDeg, r, p + (r - r1) * SLANT - 8.0 * _s);
+    }
 
     function drawNumeral(dc as Dc, txt as String, aDeg as Float) as Void {
         var r1 = squareR(aDeg, 104.0 * _s) + 7 * _s;
-        var r2 = 180.0 * _s;
+        var r2 = 179.0 * _s;
         var wI = 7.0 * _s;
         var wV = 20.0 * _s;
         var gap = 3.0 * _s;
@@ -147,25 +154,25 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             var w = (ch == 'I') ? wI : wV;
             if (ch == 'I') {
                 dc.setPenWidth(thick);
-                line(dc, polar(aDeg, r1, x + w / 2), polar(aDeg, r2, x + w / 2));
+                line(dc, ital(aDeg, r1, x + w / 2, r1), ital(aDeg, r2, x + w / 2, r1));
             } else if (ch == 'V') {
                 dc.setPenWidth(thick);
-                line(dc, polar(aDeg, r2, x), polar(aDeg, r1, x + w / 2));
+                line(dc, ital(aDeg, r2, x, r1), ital(aDeg, r1, x + w / 2, r1));
                 dc.setPenWidth(thin);
-                line(dc, polar(aDeg, r2, x + w), polar(aDeg, r1, x + w / 2));
+                line(dc, ital(aDeg, r2, x + w, r1), ital(aDeg, r1, x + w / 2, r1));
             } else {
                 dc.setPenWidth(thick);
-                line(dc, polar(aDeg, r2, x), polar(aDeg, r1, x + w));
+                line(dc, ital(aDeg, r2, x, r1), ital(aDeg, r1, x + w, r1));
                 dc.setPenWidth(thin);
-                line(dc, polar(aDeg, r2, x + w), polar(aDeg, r1, x));
+                line(dc, ital(aDeg, r2, x + w, r1), ital(aDeg, r1, x, r1));
             }
             x += w + gap;
         }
         // Empattements haut et bas
         dc.setPenWidth(thin);
         var t = total / 2 + 2 * _s;
-        line(dc, polar(aDeg, r1, -t), polar(aDeg, r1, t));
-        line(dc, polar(aDeg, r2, -t), polar(aDeg, r2, t));
+        line(dc, ital(aDeg, r1, -t, r1), ital(aDeg, r1, t, r1));
+        line(dc, ital(aDeg, r2, -t, r1), ital(aDeg, r2, t, r1));
         dc.setPenWidth(1);
     }
 
@@ -173,9 +180,9 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
 
     function drawTag(dc as Dc) as Void {
         dc.setColor(C_RED, Graphics.COLOR_TRANSPARENT);
-        drawWord(dc, "TIME", 2.8, -42.0);
-        drawWord(dc, "IS", 3.3, 0.0);
-        drawWord(dc, "MONEY", 2.5, 43.0);
+        drawWord(dc, "TIME", 3.2, -49.0);
+        drawWord(dc, "IS", 3.6, 1.0);
+        drawWord(dc, "MONEY", 2.6, 49.0);
     }
 
     // Écrit un mot centré sur la ligne y (px de référence), incliné de -6°
@@ -185,7 +192,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var gapW = 3.0;
         var chars = word.toCharArray();
         var totalW = (chars.size() * (letterW + gapW) - gapW) * k;
-        var pen = (6.5 * _s).toNumber();
+        var pen = (7.5 * _s).toNumber();
         var rad = pen / 2.0;
         var ang = Math.toRadians(-6.0);
         var cs = Math.cos(ang);
@@ -224,9 +231,9 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var date = Lang.format("$1$ $2$", [info.day_of_week, info.day]).toUpper();
 
         dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _cy + 78 * _s, Graphics.FONT_XTINY, date,
+        dc.drawText(_cx, _cy + 82 * _s, Graphics.FONT_XTINY, date,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(_cx, _cy - 78 * _s, Graphics.FONT_XTINY, getTemperature(),
+        dc.drawText(_cx, _cy - 83 * _s, Graphics.FONT_XTINY, getTemperature(),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -248,11 +255,11 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var minA = clock.min * 6.0 + clock.sec * 0.1;
         var hourA = (clock.hour % 12) * 30.0 + clock.min * 0.5;
 
-        drawSword(dc, hourA, 100.0 * _s, 9.0 * _s, awake);
-        drawSword(dc, minA, 158.0 * _s, 7.0 * _s, awake);
+        drawSword(dc, hourA, 118.0 * _s, 10.0 * _s, awake);
+        drawSword(dc, minA, 176.0 * _s, 8.0 * _s, awake);
 
         if (awake) {
-            dc.setColor(C_BLUE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(_cx, _cy, 7 * _s);
             dc.setColor(C_GREY, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(_cx, _cy, 2.5 * _s);
@@ -267,11 +274,19 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             polar(aDeg, len * 0.38, -w)
         ];
         if (filled) {
-            dc.setColor(C_BLUE, Graphics.COLOR_TRANSPARENT);
+            // Aiguille blanche avec liseré noir pour rester lisible sur le cadran blanc
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon(pts);
+            dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth((2 * _s).toNumber());
+            for (var i = 0; i < 4; i++) {
+                line(dc, pts[i], pts[(i + 1) % 4]);
+            }
+            line(dc, polar(aDeg, 0.0, 0.0), polar(aDeg, len * 0.85, 0.0));
+            dc.setPenWidth(1);
         } else {
             // Mode veille AMOLED : contour seul pour limiter les pixels allumés
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(2);
             for (var i = 0; i < 4; i++) {
                 line(dc, pts[i], pts[(i + 1) % 4]);
