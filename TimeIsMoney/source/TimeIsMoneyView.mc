@@ -72,10 +72,11 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         dc.setColor(C_DIAL, C_DIAL);
         dc.clear();
 
+        drawTag(dc);
+        drawTrack(dc);
         for (var i = 0; i < 12; i++) {
             drawNumeral(dc, NUMERALS[i], i * 30.0);
         }
-        drawTag(dc);
         drawInfo(dc);
         drawHands(dc, clock, true);
     }
@@ -104,6 +105,22 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         return h / m;
     }
 
+    // ---------- Chemin de fer carré ----------
+
+    function drawTrack(dc as Dc) as Void {
+        var hOut = 104.0 * _s;
+        var hIn = 94.0 * _s;
+        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth((1.5 * _s).toNumber() + 1);
+        dc.drawRectangle(_cx - hOut, _cy - hOut, 2 * hOut, 2 * hOut);
+        dc.drawRectangle(_cx - hIn, _cy - hIn, 2 * hIn, 2 * hIn);
+        dc.setPenWidth(1);
+        for (var m = 0; m < 60; m++) {
+            var a = m * 6.0;
+            line(dc, polar(a, squareR(a, hIn), 0.0), polar(a, squareR(a, hOut), 0.0));
+        }
+    }
+
     // ---------- Chiffres romains rayonnants (italiques) ----------
 
     const SLANT = 0.24; // inclinaison de l'italique (décalage / hauteur)
@@ -116,11 +133,11 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     function drawNumeral(dc as Dc, txt as String, aDeg as Float) as Void {
         var r1 = squareR(aDeg, 104.0 * _s) + 7 * _s;
         var r2 = 179.0 * _s;
-        var wI = 7.0 * _s;
-        var wV = 20.0 * _s;
+        var wI = 10.0 * _s;
+        var wV = 25.0 * _s;
         var gap = 3.0 * _s;
-        var thick = (5 * _s).toNumber();
-        var thin = (2 * _s).toNumber();
+        var thick = (8 * _s).toNumber();
+        var thin = (3 * _s).toNumber();
         if (thin < 1) { thin = 1; }
 
         var chars = txt.toCharArray();
@@ -158,43 +175,64 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         dc.setPenWidth(1);
     }
 
-    // ---------- Tag rouge ----------
+    // ---------- Tag rouge façon Posca, avec coulures ----------
 
+    const C_RED_DARK = 0x7A0C0C;
+
+    // Coulures par lettre : [x, y, longueur] dans la grille 10 x 14
+    const DRIPS = {
+        "T" => [[5, 14, 5]],
+        "I" => [[1, 14, 3], [9, 14, 6]],
+        "M" => [[0, 14, 4], [10, 14, 7]],
+        "E" => [[1, 14, 6], [8, 7, 3]],
+        "S" => [[0, 13, 5]],
+        "O" => [[3, 14, 4]],
+        "N" => [[0, 14, 6], [10, 0, 3]],
+        "Y" => [[5, 14, 5]]
+    };
+
+    // Le tag est dessiné en premier : il passe sous le carré et les chiffres,
+    // et s'étale sur toute la largeur du cadran rond.
     function drawTag(dc as Dc) as Void {
-        dc.setColor(C_RED, Graphics.COLOR_TRANSPARENT);
-        drawWord(dc, "TIME", 3.6, -55.0);
-        drawWord(dc, "IS", 4.0, 0.0);
-        drawWord(dc, "MONEY", 2.9, 56.0);
+        // Ombre rouge sombre décalée, puis rouge vif par-dessus
+        for (var pass = 0; pass < 2; pass++) {
+            var off = (pass == 0) ? 3.0 * _s : 0.0;
+            dc.setColor(pass == 0 ? C_RED_DARK : C_RED, Graphics.COLOR_TRANSPARENT);
+            drawWord(dc, "TIME", 5.3, -100.0, off);
+            drawWord(dc, "IS", 6.5, 0.0, off);
+            drawWord(dc, "MONEY", 4.2, 98.0, off);
+        }
     }
 
     // Écrit un mot centré sur la ligne y (px de référence), incliné de -6°
-    function drawWord(dc as Dc, word as String, scale as Float, y as Float) as Void {
+    function drawWord(dc as Dc, word as String, scale as Float, y as Float, off as Float) as Void {
         var k = scale * _s;
         var letterW = 10.0;
         var gapW = 3.0;
         var chars = word.toCharArray();
         var totalW = (chars.size() * (letterW + gapW) - gapW) * k;
-        var pen = (8.5 * _s).toNumber();
+        var pen = (2.6 * k).toNumber();
         var rad = pen / 2.0;
         var ang = Math.toRadians(-6.0);
         var cs = Math.cos(ang);
         var sn = Math.sin(ang);
-        dc.setPenWidth(pen);
 
         for (var i = 0; i < chars.size(); i++) {
-            var strokes = GLYPHS[chars[i].toString()] as Array<Array<Number>>;
-            // Petit décalage vertical par lettre pour l'effet "à main levée"
-            var jitter = ((i % 2 == 0) ? -1.5 : 1.5) * _s;
+            var key = chars[i].toString();
+            var strokes = GLYPHS[key] as Array<Array<Number>>;
+            var jitter = ((i % 2 == 0) ? -1.0 : 1.0) * k * 0.6;
             var ox = -totalW / 2 + i * (letterW + gapW) * k;
             var oy = y * _s - 7.0 * k + jitter;
+
+            dc.setPenWidth(pen);
             for (var s = 0; s < strokes.size(); s++) {
                 var pts = strokes[s];
                 var prev = null;
                 for (var j = 0; j < pts.size(); j += 2) {
                     var lx = ox + pts[j] * k;
                     var ly = oy + pts[j + 1] * k;
-                    var px = _cx + lx * cs - ly * sn;
-                    var py = _cy + lx * sn + ly * cs;
+                    var px = _cx + lx * cs - ly * sn + off;
+                    var py = _cy + lx * sn + ly * cs + off;
                     dc.fillCircle(px, py, rad);
                     if (prev != null) {
                         dc.drawLine(prev[0], prev[1], px, py);
@@ -202,21 +240,48 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
                     prev = [px, py];
                 }
             }
+
+            // Coulures : tombent à la verticale de l'écran, finies par une goutte
+            var drips = DRIPS[key] as Array<Array<Number>>;
+            dc.setPenWidth((pen * 0.55).toNumber());
+            for (var d = 0; d < drips.size(); d++) {
+                var dx = ox + drips[d][0] * k;
+                var dy = oy + drips[d][1] * k;
+                var qx = _cx + dx * cs - dy * sn + off;
+                var qy = _cy + dx * sn + dy * cs + off;
+                var ey = qy + drips[d][2] * k;
+                dc.drawLine(qx, qy, qx, ey);
+                dc.fillCircle(qx, ey, rad * 0.6);
+            }
         }
         dc.setPenWidth(1);
     }
 
     // ---------- Date et température ----------
 
+    // Texte dans une petite fenêtre couleur cadran, lisible par-dessus le tag
+    function drawWindow(dc as Dc, y as Float, txt as String) as Void {
+        var font = Graphics.FONT_XTINY;
+        var w = dc.getTextWidthInPixels(txt, font) + 10 * _s;
+        var h = dc.getFontHeight(font) + 2 * _s;
+        dc.setColor(C_DIAL, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(_cx - w / 2, y - h / 2, w, h, 4 * _s);
+        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
+        dc.drawRoundedRectangle(_cx - w / 2, y - h / 2, w, h, 4 * _s);
+        dc.drawText(_cx, y, font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
     function drawInfo(dc as Dc) as Void {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
-        var date = Lang.format("$1$ $2$", [info.day_of_week, info.day]).toUpper();
+        var month = (info.month as String).toUpper();
+        if (month.length() > 3) {
+            month = month.substring(0, 3);
+        }
+        var date = Lang.format("$1$ $2$ $3$", [info.day_of_week, info.day, month]).toUpper();
 
-        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _cy + 94 * _s, Graphics.FONT_XTINY, date,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(_cx, _cy - 96 * _s, Graphics.FONT_XTINY, getTemperature(),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawWindow(dc, _cy + 76 * _s, date);
+        drawWindow(dc, _cy - 76 * _s, getTemperature());
     }
 
     function getTemperature() as String {
