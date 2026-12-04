@@ -142,6 +142,8 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     function drawNumeral(dc as Dc, txt as String, aDeg as Float) as Void {
         var r1 = squareR(aDeg, 104.0 * _s) + 7 * _s;
         var r2 = 179.0 * _s;
+        // Hauteur limitée : chiffres moins allongés
+        if (r2 - r1 > 42.0 * _s) { r1 = r2 - 42.0 * _s; }
         var wI = 10.0 * _s;
         var wV = 25.0 * _s;
         var gap = 3.0 * _s;
@@ -176,11 +178,6 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             }
             x += w + gap;
         }
-        // Empattements haut et bas
-        dc.setPenWidth(thin);
-        var t = total / 2 + 2 * _s;
-        line(dc, ital(aDeg, r1, -t, r1), ital(aDeg, r1, t, r1));
-        line(dc, ital(aDeg, r2, -t, r1), ital(aDeg, r2, t, r1));
         dc.setPenWidth(1);
     }
 
