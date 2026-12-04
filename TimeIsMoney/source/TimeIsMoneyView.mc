@@ -46,7 +46,6 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     var _s as Float = 1.0;      // facteur d'échelle (référence 390 px)
     var _cx as Float = 195.0;
     var _cy as Float = 195.0;
-    var _serif as WatchUi.FontResource or Null = null;
 
     function initialize() {
         WatchFace.initialize();
@@ -56,7 +55,6 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         _s = dc.getWidth() / 390.0;
         _cx = dc.getWidth() / 2.0;
         _cy = dc.getHeight() / 2.0;
-        _serif = WatchUi.loadResource(Rez.Fonts.Serif) as WatchUi.FontResource;
     }
 
     function onExitSleep() as Void {
@@ -200,9 +198,9 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     function drawTag(dc as Dc) as Void {
         // Marqueur rouge-orangé, à plat, par-dessus le carré comme sur la référence
         dc.setColor(C_RED, Graphics.COLOR_TRANSPARENT);
-        drawWord(dc, "TIME", 3.8, -50.0, 0.0);
-        drawWord(dc, "1S", 4.2, -2.0, 0.0);
-        drawWord(dc, "MONEY", 3.0, 52.0, 0.0);
+        drawWord(dc, "TIME", 3.5, -85.0, 0.0);   // calé sur le bord haut du carré
+        drawWord(dc, "1S", 3.0, 1.0, 0.0);
+        drawWord(dc, "MONEY", 2.9, 85.0, 0.0);   // calé sur le bord bas du carré
     }
 
     // Lissage de Chaikin : arrondit une polyligne (x0, y0, x1, y1, ...)
@@ -293,9 +291,9 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
 
     // ---------- Date et température ----------
 
-    // Petit texte discret, police serif grasse du projet
+    // Petit texte discret, police système de la montre (sobre et nette)
     function drawSmall(dc as Dc, y as Float, txt as String) as Void {
-        var font = (_serif != null) ? _serif : Graphics.FONT_XTINY;
+        var font = Graphics.FONT_XTINY;
         dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(_cx, y, font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -313,8 +311,8 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var date = short3(info.day_of_week) + " " + info.day.toString() + " " + short3(info.month);
         var cond = getCondition();
         var top = getTemperature() + (cond.length() > 0 ? " " + cond : "");
-        drawSmall(dc, _cy + 84 * _s, date);
-        drawSmall(dc, _cy - 85 * _s, top);
+        drawSmall(dc, _cy + 37 * _s, date);
+        drawSmall(dc, _cy - 34 * _s, top);
     }
 
     // État du ciel en un mot court
