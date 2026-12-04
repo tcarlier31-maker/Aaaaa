@@ -1,0 +1,297 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Math;
+import Toybox.System;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
+import Toybox.Weather;
+import Toybox.WatchUi;
+
+// Cadran "Time Is Money" : cadran blanc, chiffres romains rayonnants,
+// chemin de fer carré, aiguilles glaive bleuies et tag rouge au centre.
+// Tout est dessiné en vecteurs, donc ça s'adapte à la résolution.
+class TimeIsMoneyView extends WatchUi.WatchFace {
+
+    // Couleurs
+    const C_DIAL  = 0xF4F4F0;
+    const C_INK   = 0x111111;
+    const C_RED   = 0xE0261E;
+    const C_BLUE  = 0x1C2E8C;
+    const C_GREY  = 0x8A8A8A;
+
+    // Chiffres romains, de XII à XI
+    const NUMERALS = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+
+    // Lettres du tag : liste de polylignes, coordonnées dans une grille 10 x 14
+    const GLYPHS = {
+        "T" => [[0, 1, 10, 0], [5, 0, 5, 14]],
+        "I" => [[1, 0, 9, 0], [5, 0, 5, 14], [1, 14, 9, 14]],
+        "M" => [[0, 14, 1, 0, 5, 9, 9, 0, 10, 14]],
+        "E" => [[10, 0, 1, 0, 1, 14, 10, 14], [1, 7, 8, 7]],
+        "S" => [[10, 1, 3, 0, 0, 4, 9, 8, 10, 12, 7, 14, 0, 13]],
+        "O" => [[3, 0, 7, 0, 10, 4, 10, 10, 7, 14, 3, 14, 0, 10, 0, 4, 3, 0]],
+        "N" => [[0, 14, 0, 0, 10, 14, 10, 0]],
+        "Y" => [[0, 0, 5, 7, 10, 0], [5, 7, 5, 14]]
+    };
+
+    var _isAwake as Boolean = true;
+    var _s as Float = 1.0;      // facteur d'échelle (référence 390 px)
+    var _cx as Float = 195.0;
+    var _cy as Float = 195.0;
+
+    function initialize() {
+        WatchFace.initialize();
+    }
+
+    function onLayout(dc as Dc) as Void {
+        _s = dc.getWidth() / 390.0;
+        _cx = dc.getWidth() / 2.0;
+        _cy = dc.getHeight() / 2.0;
+    }
+
+    function onExitSleep() as Void {
+        _isAwake = true;
+        WatchUi.requestUpdate();
+    }
+
+    function onEnterSleep() as Void {
+        _isAwake = false;
+        WatchUi.requestUpdate();
+    }
+
+    function onUpdate(dc as Dc) as Void {
+        if (dc has :setAntiAlias) {
+            dc.setAntiAlias(true);
+        }
+        var clock = System.getClockTime();
+
+        if (!_isAwake) {
+            drawSleep(dc, clock);
+            return;
+        }
+
+        dc.setColor(C_DIAL, C_DIAL);
+        dc.clear();
+
+        drawTrack(dc);
+        for (var i = 0; i < 12; i++) {
+            drawNumeral(dc, NUMERALS[i], i * 30.0);
+        }
+        drawTag(dc);
+        drawInfo(dc);
+        drawHands(dc, clock, true);
+    }
+
+    // ---------- Géométrie ----------
+
+    // Point à la distance r du centre sur l'angle a (degrés, 0 = midi),
+    // décalé de p perpendiculairement (vers la droite pour midi).
+    function polar(aDeg as Float, r as Float, p as Float) as Graphics.Point2D {
+        var a = Math.toRadians(aDeg);
+        var sn = Math.sin(a);
+        var cs = Math.cos(a);
+        return [_cx + sn * r + cs * p, _cy - cs * r + sn * p];
+    }
+
+    function line(dc as Dc, p1 as Graphics.Point2D, p2 as Graphics.Point2D) as Void {
+        dc.drawLine(p1[0], p1[1], p2[0], p2[1]);
+    }
+
+    // Distance du centre au bord du carré de demi-côté h, sur l'angle a
+    function squareR(aDeg as Float, h as Float) as Float {
+        var a = Math.toRadians(aDeg);
+        var m = Math.sin(a).abs();
+        var c = Math.cos(a).abs();
+        if (c > m) { m = c; }
+        return h / m;
+    }
+
+    // ---------- Chemin de fer carré ----------
+
+    function drawTrack(dc as Dc) as Void {
+        var hOut = 104.0 * _s;
+        var hIn = 94.0 * _s;
+        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth((1.5 * _s).toNumber() + 1);
+        dc.drawRectangle(_cx - hOut, _cy - hOut, 2 * hOut, 2 * hOut);
+        dc.drawRectangle(_cx - hIn, _cy - hIn, 2 * hIn, 2 * hIn);
+        dc.setPenWidth(1);
+        for (var m = 0; m < 60; m++) {
+            var a = m * 6.0;
+            line(dc, polar(a, squareR(a, hIn), 0.0), polar(a, squareR(a, hOut), 0.0));
+        }
+    }
+
+    // ---------- Chiffres romains rayonnants ----------
+
+    function drawNumeral(dc as Dc, txt as String, aDeg as Float) as Void {
+        var r1 = squareR(aDeg, 104.0 * _s) + 7 * _s;
+        var r2 = 180.0 * _s;
+        var wI = 7.0 * _s;
+        var wV = 20.0 * _s;
+        var gap = 3.0 * _s;
+        var thick = (5 * _s).toNumber();
+        var thin = (2 * _s).toNumber();
+        if (thin < 1) { thin = 1; }
+
+        var chars = txt.toCharArray();
+        var total = 0.0;
+        for (var i = 0; i < chars.size(); i++) {
+            total += (chars[i] == 'I' ? wI : wV) + (i > 0 ? gap : 0);
+        }
+
+        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+        var x = -total / 2;
+        for (var i = 0; i < chars.size(); i++) {
+            var ch = chars[i];
+            var w = (ch == 'I') ? wI : wV;
+            if (ch == 'I') {
+                dc.setPenWidth(thick);
+                line(dc, polar(aDeg, r1, x + w / 2), polar(aDeg, r2, x + w / 2));
+            } else if (ch == 'V') {
+                dc.setPenWidth(thick);
+                line(dc, polar(aDeg, r2, x), polar(aDeg, r1, x + w / 2));
+                dc.setPenWidth(thin);
+                line(dc, polar(aDeg, r2, x + w), polar(aDeg, r1, x + w / 2));
+            } else {
+                dc.setPenWidth(thick);
+                line(dc, polar(aDeg, r2, x), polar(aDeg, r1, x + w));
+                dc.setPenWidth(thin);
+                line(dc, polar(aDeg, r2, x + w), polar(aDeg, r1, x));
+            }
+            x += w + gap;
+        }
+        // Empattements haut et bas
+        dc.setPenWidth(thin);
+        var t = total / 2 + 2 * _s;
+        line(dc, polar(aDeg, r1, -t), polar(aDeg, r1, t));
+        line(dc, polar(aDeg, r2, -t), polar(aDeg, r2, t));
+        dc.setPenWidth(1);
+    }
+
+    // ---------- Tag rouge ----------
+
+    function drawTag(dc as Dc) as Void {
+        dc.setColor(C_RED, Graphics.COLOR_TRANSPARENT);
+        drawWord(dc, "TIME", 2.8, -42.0);
+        drawWord(dc, "IS", 3.3, 0.0);
+        drawWord(dc, "MONEY", 2.5, 43.0);
+    }
+
+    // Écrit un mot centré sur la ligne y (px de référence), incliné de -6°
+    function drawWord(dc as Dc, word as String, scale as Float, y as Float) as Void {
+        var k = scale * _s;
+        var letterW = 10.0;
+        var gapW = 3.0;
+        var chars = word.toCharArray();
+        var totalW = (chars.size() * (letterW + gapW) - gapW) * k;
+        var pen = (6.5 * _s).toNumber();
+        var rad = pen / 2.0;
+        var ang = Math.toRadians(-6.0);
+        var cs = Math.cos(ang);
+        var sn = Math.sin(ang);
+        dc.setPenWidth(pen);
+
+        for (var i = 0; i < chars.size(); i++) {
+            var strokes = GLYPHS[chars[i].toString()] as Array<Array<Number>>;
+            // Petit décalage vertical par lettre pour l'effet "à main levée"
+            var jitter = ((i % 2 == 0) ? -1.5 : 1.5) * _s;
+            var ox = -totalW / 2 + i * (letterW + gapW) * k;
+            var oy = y * _s - 7.0 * k + jitter;
+            for (var s = 0; s < strokes.size(); s++) {
+                var pts = strokes[s];
+                var prev = null;
+                for (var j = 0; j < pts.size(); j += 2) {
+                    var lx = ox + pts[j] * k;
+                    var ly = oy + pts[j + 1] * k;
+                    var px = _cx + lx * cs - ly * sn;
+                    var py = _cy + lx * sn + ly * cs;
+                    dc.fillCircle(px, py, rad);
+                    if (prev != null) {
+                        dc.drawLine(prev[0], prev[1], px, py);
+                    }
+                    prev = [px, py];
+                }
+            }
+        }
+        dc.setPenWidth(1);
+    }
+
+    // ---------- Date et température ----------
+
+    function drawInfo(dc as Dc) as Void {
+        var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
+        var date = Lang.format("$1$ $2$", [info.day_of_week, info.day]).toUpper();
+
+        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(_cx, _cy + 78 * _s, Graphics.FONT_XTINY, date,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(_cx, _cy - 78 * _s, Graphics.FONT_XTINY, getTemperature(),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    function getTemperature() as String {
+        var cond = Weather.getCurrentConditions();
+        if (cond == null || cond.temperature == null) {
+            return "--°";
+        }
+        var t = cond.temperature as Numeric;
+        if (System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE) {
+            t = t * 9.0 / 5.0 + 32;
+        }
+        return Math.round(t).toNumber().format("%d") + "°";
+    }
+
+    // ---------- Aiguilles glaive ----------
+
+    function drawHands(dc as Dc, clock as System.ClockTime, awake as Boolean) as Void {
+        var minA = clock.min * 6.0 + clock.sec * 0.1;
+        var hourA = (clock.hour % 12) * 30.0 + clock.min * 0.5;
+
+        drawSword(dc, hourA, 100.0 * _s, 9.0 * _s, awake);
+        drawSword(dc, minA, 158.0 * _s, 7.0 * _s, awake);
+
+        if (awake) {
+            dc.setColor(C_BLUE, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(_cx, _cy, 7 * _s);
+            dc.setColor(C_GREY, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(_cx, _cy, 2.5 * _s);
+        }
+    }
+
+    function drawSword(dc as Dc, aDeg as Float, len as Float, w as Float, filled as Boolean) as Void {
+        var pts = [
+            polar(aDeg, -14.0 * _s, 0.0),
+            polar(aDeg, len * 0.38, w),
+            polar(aDeg, len, 0.0),
+            polar(aDeg, len * 0.38, -w)
+        ];
+        if (filled) {
+            dc.setColor(C_BLUE, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(pts);
+        } else {
+            // Mode veille AMOLED : contour seul pour limiter les pixels allumés
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);
+            for (var i = 0; i < 4; i++) {
+                line(dc, pts[i], pts[(i + 1) % 4]);
+            }
+            dc.setPenWidth(1);
+        }
+    }
+
+    // ---------- Mode veille (always-on AMOLED, < 10 % de pixels) ----------
+
+    function drawSleep(dc as Dc, clock as System.ClockTime) as Void {
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.clear();
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        for (var i = 0; i < 12; i++) {
+            var a = i * 30.0;
+            line(dc, polar(a, 165.0 * _s, 0.0), polar(a, 180.0 * _s, 0.0));
+        }
+        dc.setPenWidth(1);
+        drawHands(dc, clock, false);
+    }
+}
