@@ -37,6 +37,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     var _s as Float = 1.0;      // facteur d'échelle (référence 390 px)
     var _cx as Float = 195.0;
     var _cy as Float = 195.0;
+    var _serif as WatchUi.FontResource or Null = null;
 
     function initialize() {
         WatchFace.initialize();
@@ -46,6 +47,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         _s = dc.getWidth() / 390.0;
         _cx = dc.getWidth() / 2.0;
         _cy = dc.getHeight() / 2.0;
+        _serif = WatchUi.loadResource(Rez.Fonts.Serif) as WatchUi.FontResource;
     }
 
     function onExitSleep() as Void {
@@ -265,6 +267,22 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         dc.drawText(_cx, y, font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
+    // Température (police système) + état du ciel en majuscules à empattements
+    function drawWeather(dc as Dc, y as Float) as Void {
+        var temp = getTemperature();
+        var cond = getCondition();
+        var f1 = Graphics.FONT_XTINY;
+        var f2 = (_serif != null) ? _serif : f1;
+        var gap = (cond.length() > 0) ? 8 * _s : 0;
+        var w1 = dc.getTextWidthInPixels(temp, f1);
+        var w2 = dc.getTextWidthInPixels(cond, f2);
+        var x = _cx - (w1 + gap + w2) / 2;
+        var mid = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y, f1, temp, mid);
+        dc.drawText(x + w1 + gap, y, f2, cond, mid);
+    }
+
     function drawInfo(dc as Dc) as Void {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var month = (info.month as String).toUpper();
@@ -274,7 +292,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var date = Lang.format("$1$ $2$ $3$", [info.day_of_week, info.day, month]).toUpper();
 
         drawWindow(dc, _cy + 82 * _s, date);
-        drawWindow(dc, _cy - 82 * _s, getTemperature() + "  " + getCondition());
+        drawWeather(dc, _cy - 82 * _s);
     }
 
     // État du ciel en un mot court
@@ -287,19 +305,19 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             case Weather.CONDITION_CLEAR:
             case Weather.CONDITION_FAIR:
             case Weather.CONDITION_MOSTLY_CLEAR:
-                return "Sun";
+                return "SUN";
             case Weather.CONDITION_PARTLY_CLOUDY:
             case Weather.CONDITION_PARTLY_CLEAR:
             case Weather.CONDITION_THIN_CLOUDS:
-                return "Partly";
+                return "PARTLY";
             case Weather.CONDITION_MOSTLY_CLOUDY:
             case Weather.CONDITION_CLOUDY:
-                return "Clouds";
+                return "CLOUDS";
             case Weather.CONDITION_FOG:
             case Weather.CONDITION_MIST:
             case Weather.CONDITION_HAZY:
             case Weather.CONDITION_HAZE:
-                return "Fog";
+                return "FOG";
             case Weather.CONDITION_SNOW:
             case Weather.CONDITION_LIGHT_SNOW:
             case Weather.CONDITION_HEAVY_SNOW:
@@ -307,17 +325,17 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             case Weather.CONDITION_WINTRY_MIX:
             case Weather.CONDITION_RAIN_SNOW:
             case Weather.CONDITION_ICE_SNOW:
-                return "Snow";
+                return "SNOW";
             case Weather.CONDITION_THUNDERSTORMS:
             case Weather.CONDITION_SCATTERED_THUNDERSTORMS:
             case Weather.CONDITION_CHANCE_OF_THUNDERSTORMS:
-                return "Storm";
+                return "STORM";
             case Weather.CONDITION_WINDY:
-                return "Wind";
+                return "WIND";
             case Weather.CONDITION_HAIL:
-                return "Hail";
+                return "HAIL";
             default:
-                return "Rain";
+                return "RAIN";
         }
     }
 
