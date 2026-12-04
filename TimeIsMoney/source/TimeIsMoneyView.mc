@@ -181,14 +181,14 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
 
     // Coulures par lettre : [x, y, longueur] dans la grille 10 x 14
     const DRIPS = {
-        "T" => [[5, 14, 5]],
-        "I" => [[1, 14, 3], [9, 14, 6]],
-        "M" => [[0, 14, 4], [10, 14, 7]],
-        "E" => [[1, 14, 6], [8, 7, 3]],
-        "S" => [[0, 13, 5]],
-        "O" => [[3, 14, 4]],
-        "N" => [[0, 14, 6], [10, 0, 3]],
-        "Y" => [[5, 14, 5]]
+        "T" => [],
+        "I" => [[9, 14, 2]],
+        "M" => [[10, 14, 3]],
+        "E" => [[1, 14, 2]],
+        "S" => [],
+        "O" => [],
+        "N" => [[0, 14, 3]],
+        "Y" => [[5, 14, 2]]
     };
 
     // Le tag tient dans le carré central.
@@ -197,9 +197,9 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         for (var pass = 0; pass < 2; pass++) {
             var off = (pass == 0) ? 2.0 * _s : 0.0;
             dc.setColor(pass == 0 ? C_RED_DARK : C_RED, Graphics.COLOR_TRANSPARENT);
-            drawWord(dc, "TIME", 3.2, -45.0, off);
-            drawWord(dc, "IS", 3.4, 1.0, off);
-            drawWord(dc, "MONEY", 2.6, 45.0, off);
+            drawWord(dc, "TIME", 2.9, -52.0, off);
+            drawWord(dc, "IS", 3.1, 0.0, off);
+            drawWord(dc, "MONEY", 2.3, 50.0, off);
         }
     }
 
@@ -207,7 +207,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     function drawWord(dc as Dc, word as String, scale as Float, y as Float, off as Float) as Void {
         var k = scale * _s;
         var letterW = 10.0;
-        var gapW = 3.0;
+        var gapW = 4.5;
         var chars = word.toCharArray();
         var totalW = (chars.size() * (letterW + gapW) - gapW) * k;
         var pen = (2.6 * k).toNumber();
@@ -274,7 +274,51 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var date = Lang.format("$1$ $2$ $3$", [info.day_of_week, info.day, month]).toUpper();
 
         drawWindow(dc, _cy + 82 * _s, date);
-        drawWindow(dc, _cy - 80 * _s, getTemperature());
+        drawWindow(dc, _cy - 82 * _s, getTemperature() + "  " + getCondition());
+    }
+
+    // État du ciel en un mot court
+    function getCondition() as String {
+        var cond = Weather.getCurrentConditions();
+        if (cond == null || cond.condition == null) {
+            return "";
+        }
+        switch (cond.condition) {
+            case Weather.CONDITION_CLEAR:
+            case Weather.CONDITION_FAIR:
+            case Weather.CONDITION_MOSTLY_CLEAR:
+                return "Sun";
+            case Weather.CONDITION_PARTLY_CLOUDY:
+            case Weather.CONDITION_PARTLY_CLEAR:
+            case Weather.CONDITION_THIN_CLOUDS:
+                return "Partly";
+            case Weather.CONDITION_MOSTLY_CLOUDY:
+            case Weather.CONDITION_CLOUDY:
+                return "Clouds";
+            case Weather.CONDITION_FOG:
+            case Weather.CONDITION_MIST:
+            case Weather.CONDITION_HAZY:
+            case Weather.CONDITION_HAZE:
+                return "Fog";
+            case Weather.CONDITION_SNOW:
+            case Weather.CONDITION_LIGHT_SNOW:
+            case Weather.CONDITION_HEAVY_SNOW:
+            case Weather.CONDITION_FLURRIES:
+            case Weather.CONDITION_WINTRY_MIX:
+            case Weather.CONDITION_RAIN_SNOW:
+            case Weather.CONDITION_ICE_SNOW:
+                return "Snow";
+            case Weather.CONDITION_THUNDERSTORMS:
+            case Weather.CONDITION_SCATTERED_THUNDERSTORMS:
+            case Weather.CONDITION_CHANCE_OF_THUNDERSTORMS:
+                return "Storm";
+            case Weather.CONDITION_WINDY:
+                return "Wind";
+            case Weather.CONDITION_HAIL:
+                return "Hail";
+            default:
+                return "Rain";
+        }
     }
 
     function getTemperature() as String {
