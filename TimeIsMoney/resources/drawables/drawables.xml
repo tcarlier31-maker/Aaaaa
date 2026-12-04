@@ -1,3 +1,5 @@
 <drawables>
     <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
+    <!-- Fond du cadran, généré par tools/make_dial.py -->
+    <bitmap id="Dial" filename="dial.png"/>
 </drawables>
