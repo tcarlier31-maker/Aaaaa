@@ -7,8 +7,7 @@ import Toybox.Time.Gregorian;
 import Toybox.Weather;
 import Toybox.WatchUi;
 
-// Cadran "Time Is Money" : cadran blanc, chiffres romains rayonnants,
-// chemin de fer carré, aiguilles glaive bleuies et tag rouge au centre.
+// Cadran "Time Is Money" : cadran blanc, chiffres romains rayonnants, aiguilles glaive bleuies et tag rouge au centre.
 // Tout est dessiné en vecteurs, donc ça s'adapte à la résolution.
 class TimeIsMoneyView extends WatchUi.WatchFace {
 
@@ -73,7 +72,6 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         dc.setColor(C_DIAL, C_DIAL);
         dc.clear();
 
-        drawTrack(dc);
         for (var i = 0; i < 12; i++) {
             drawNumeral(dc, NUMERALS[i], i * 30.0);
         }
@@ -104,22 +102,6 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var c = Math.cos(a).abs();
         if (c > m) { m = c; }
         return h / m;
-    }
-
-    // ---------- Chemin de fer carré ----------
-
-    function drawTrack(dc as Dc) as Void {
-        var hOut = 104.0 * _s;
-        var hIn = 94.0 * _s;
-        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth((1.5 * _s).toNumber() + 1);
-        dc.drawRectangle(_cx - hOut, _cy - hOut, 2 * hOut, 2 * hOut);
-        dc.drawRectangle(_cx - hIn, _cy - hIn, 2 * hIn, 2 * hIn);
-        dc.setPenWidth(1);
-        for (var m = 0; m < 60; m++) {
-            var a = m * 6.0;
-            line(dc, polar(a, squareR(a, hIn), 0.0), polar(a, squareR(a, hOut), 0.0));
-        }
     }
 
     // ---------- Chiffres romains rayonnants (italiques) ----------
@@ -180,9 +162,9 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
 
     function drawTag(dc as Dc) as Void {
         dc.setColor(C_RED, Graphics.COLOR_TRANSPARENT);
-        drawWord(dc, "TIME", 3.2, -49.0);
-        drawWord(dc, "IS", 3.6, 1.0);
-        drawWord(dc, "MONEY", 2.6, 49.0);
+        drawWord(dc, "TIME", 3.6, -55.0);
+        drawWord(dc, "IS", 4.0, 0.0);
+        drawWord(dc, "MONEY", 2.9, 56.0);
     }
 
     // Écrit un mot centré sur la ligne y (px de référence), incliné de -6°
@@ -192,7 +174,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var gapW = 3.0;
         var chars = word.toCharArray();
         var totalW = (chars.size() * (letterW + gapW) - gapW) * k;
-        var pen = (7.5 * _s).toNumber();
+        var pen = (8.5 * _s).toNumber();
         var rad = pen / 2.0;
         var ang = Math.toRadians(-6.0);
         var cs = Math.cos(ang);
@@ -231,9 +213,9 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         var date = Lang.format("$1$ $2$", [info.day_of_week, info.day]).toUpper();
 
         dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _cy + 82 * _s, Graphics.FONT_XTINY, date,
+        dc.drawText(_cx, _cy + 94 * _s, Graphics.FONT_XTINY, date,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(_cx, _cy - 83 * _s, Graphics.FONT_XTINY, getTemperature(),
+        dc.drawText(_cx, _cy - 96 * _s, Graphics.FONT_XTINY, getTemperature(),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
