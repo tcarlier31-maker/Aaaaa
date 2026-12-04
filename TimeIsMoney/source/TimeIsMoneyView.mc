@@ -139,6 +139,10 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         return polar(aDeg, r, p + (r - r1) * SLANT);
     }
 
+    function serif(dc as Dc, aDeg as Float, r as Float, p as Float, sw as Float, r1 as Float) as Void {
+        line(dc, ital(aDeg, r, p - sw, r1), ital(aDeg, r, p + sw, r1));
+    }
+
     function drawNumeral(dc as Dc, txt as String, aDeg as Float) as Void {
         var r1 = squareR(aDeg, 104.0 * _s) + 7 * _s;
         var r2 = 179.0 * _s;
@@ -175,6 +179,21 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
                 line(dc, ital(aDeg, r2, x, r1), ital(aDeg, r1, x + w, r1));
                 dc.setPenWidth(thin);
                 line(dc, ital(aDeg, r2, x + w, r1), ital(aDeg, r1, x, r1));
+            }
+            // Petits empattements fins aux extrémités de chaque trait
+            dc.setPenWidth(thin);
+            var sw = 3.5 * _s;
+            if (ch == 'I') {
+                serif(dc, aDeg, r1, x + w / 2, sw, r1);
+                serif(dc, aDeg, r2, x + w / 2, sw, r1);
+            } else if (ch == 'V') {
+                serif(dc, aDeg, r2, x, sw, r1);
+                serif(dc, aDeg, r2, x + w, sw, r1);
+            } else {
+                serif(dc, aDeg, r2, x, sw, r1);
+                serif(dc, aDeg, r2, x + w, sw, r1);
+                serif(dc, aDeg, r1, x, sw, r1);
+                serif(dc, aDeg, r1, x + w, sw, r1);
             }
             x += w + gap;
         }
