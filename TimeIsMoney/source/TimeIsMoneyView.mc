@@ -191,16 +191,15 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         "Y" => [[5, 14, 5]]
     };
 
-    // Le tag est dessiné en premier : il passe sous le carré et les chiffres,
-    // et s'étale sur toute la largeur du cadran rond.
+    // Le tag tient dans le carré central.
     function drawTag(dc as Dc) as Void {
         // Ombre rouge sombre décalée, puis rouge vif par-dessus
         for (var pass = 0; pass < 2; pass++) {
-            var off = (pass == 0) ? 3.0 * _s : 0.0;
+            var off = (pass == 0) ? 2.0 * _s : 0.0;
             dc.setColor(pass == 0 ? C_RED_DARK : C_RED, Graphics.COLOR_TRANSPARENT);
-            drawWord(dc, "TIME", 5.3, -100.0, off);
-            drawWord(dc, "IS", 6.5, 0.0, off);
-            drawWord(dc, "MONEY", 4.2, 98.0, off);
+            drawWord(dc, "TIME", 3.2, -45.0, off);
+            drawWord(dc, "IS", 3.4, 1.0, off);
+            drawWord(dc, "MONEY", 2.6, 45.0, off);
         }
     }
 
@@ -259,16 +258,10 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
 
     // ---------- Date et température ----------
 
-    // Texte dans une petite fenêtre couleur cadran, lisible par-dessus le tag
+    // Texte simple, sans cadre
     function drawWindow(dc as Dc, y as Float, txt as String) as Void {
         var font = Graphics.FONT_XTINY;
-        var w = dc.getTextWidthInPixels(txt, font) + 10 * _s;
-        var h = dc.getFontHeight(font) + 2 * _s;
-        dc.setColor(C_DIAL, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(_cx - w / 2, y - h / 2, w, h, 4 * _s);
         dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(1);
-        dc.drawRoundedRectangle(_cx - w / 2, y - h / 2, w, h, 4 * _s);
         dc.drawText(_cx, y, font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -280,8 +273,8 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         }
         var date = Lang.format("$1$ $2$ $3$", [info.day_of_week, info.day, month]).toUpper();
 
-        drawWindow(dc, _cy + 76 * _s, date);
-        drawWindow(dc, _cy - 76 * _s, getTemperature());
+        drawWindow(dc, _cy + 82 * _s, date);
+        drawWindow(dc, _cy - 80 * _s, getTemperature());
     }
 
     function getTemperature() as String {
@@ -321,16 +314,32 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
             polar(aDeg, len * 0.38, -w)
         ];
         if (filled) {
-            // Aiguille blanche avec liseré noir pour rester lisible sur le cadran blanc
+            // Ombre portée douce, pour détacher l'aiguille du cadran
+            var o = 3.0 * _s;
+            dc.setColor(0xB4B4B0, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([
+                [pts[0][0] + o, pts[0][1] + o], [pts[1][0] + o, pts[1][1] + o],
+                [pts[2][0] + o, pts[2][1] + o], [pts[3][0] + o, pts[3][1] + o]
+            ]);
+            // Acier poli à facettes : une moitié éclairée, l'autre dans l'ombre
+            var base = polar(aDeg, 0.0, 0.0);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.fillPolygon(pts);
-            dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([pts[0], pts[1], pts[2], base]);
+            dc.setColor(0xA9AFB8, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([pts[0], pts[3], pts[2], base]);
+            // Reflet : fin trait brillant le long de l'arête de la facette claire
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth((2 * _s).toNumber());
+            line(dc, polar(aDeg, len * 0.15, w * 0.35), polar(aDeg, len * 0.38, w * 0.75));
+            // Contour fin et arête centrale
+            dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth((1.5 * _s).toNumber() + 1);
             for (var i = 0; i < 4; i++) {
                 line(dc, pts[i], pts[(i + 1) % 4]);
             }
-            line(dc, polar(aDeg, 0.0, 0.0), polar(aDeg, len * 0.85, 0.0));
+            dc.setColor(0x5A606A, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(1);
+            line(dc, base, pts[2]);
         } else {
             // Mode veille AMOLED : contour seul pour limiter les pixels allumés
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
