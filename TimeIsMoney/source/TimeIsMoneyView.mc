@@ -22,16 +22,23 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     const NUMERALS = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
 
     // Lettres du tag : liste de polylignes, coordonnées dans une grille 10 x 14
+    // Lettres manuscrites (capitales au marqueur), grille ~10 x 14.
+    // Les points sont lissés au dessin pour obtenir des courbes naturelles.
     const GLYPHS = {
-        "T" => [[0, 1, 10, 0], [5, 0, 5, 14]],
-        "I" => [[1, 0, 9, 0], [5, 0, 5, 14], [1, 14, 9, 14]],
-        "M" => [[0, 14, 1, 0, 5, 9, 9, 0, 10, 14]],
-        "E" => [[10, 0, 1, 0, 1, 14, 10, 14], [1, 7, 8, 7]],
-        "S" => [[10, 1, 3, 0, 0, 4, 9, 8, 10, 12, 7, 14, 0, 13]],
-        "O" => [[3, 0, 7, 0, 10, 4, 10, 10, 7, 14, 3, 14, 0, 10, 0, 4, 3, 0]],
-        "N" => [[0, 14, 0, 0, 10, 14, 10, 0]],
-        "Y" => [[0, 0, 5, 7, 10, 0], [5, 7, 5, 14]]
+        "T" => [[0, 2, 4, 1, 11, 0], [5.5, 1, 5, 8, 4.5, 14]],
+        "I" => [[2.5, 0, 2.9, 7, 2.3, 14]],
+        "M" => [[0, 14, 0.5, 6, 1.5, 0, 5, 9, 8.5, 0, 9.5, 7, 10, 14]],
+        "E" => [[9, 0.5, 4, 0, 1, 0.5, 0.5, 7, 1, 13.5, 5, 14, 10, 13], [1, 7, 7, 6.5]],
+        "S" => [[9.5, 2, 7, 0, 3, 0.2, 0.5, 3, 2, 6, 8, 8, 10, 11, 7.5, 14, 3, 14, 0, 12]],
+        "O" => [[6, 0, 2, 1, 0, 6, 1, 12, 5, 14, 9, 12, 10, 6, 8.5, 1.5, 5, 0.2, 3, 1]],
+        "N" => [[0, 14, 0.5, 6, 0, 0, 5, 7, 10, 14, 9.5, 6, 10, 0]],
+        "Y" => [[0, 0, 2.5, 5, 5, 7.5, 8, 4, 10, 0], [5, 7.5, 4.8, 11, 4.5, 14]]
     };
+    const ADV = { "I" => 6.0 };            // largeur par défaut : 11
+    // Irrégularités "humaines" par position de lettre : rotation, taille, ligne
+    const VAR_ROT = [-4.0, 3.0, -2.0, 5.0, -3.0];
+    const VAR_SC  = [1.0, 0.94, 1.07, 0.97, 1.04];
+    const VAR_DY  = [0.0, -0.8, 0.6, -0.4, 0.9];
 
     var _isAwake as Boolean = true;
     var _s as Float = 1.0;      // facteur d'échelle (référence 390 px)
@@ -184,7 +191,7 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
     // Coulures par lettre : [x, y, longueur] dans la grille 10 x 14
     const DRIPS = {
         "T" => [],
-        "I" => [[9, 14, 2]],
+        "I" => [[2.4, 14, 2]],
         "M" => [[10, 14, 3]],
         "E" => [[1, 14, 2]],
         "S" => [],
@@ -205,94 +212,116 @@ class TimeIsMoneyView extends WatchUi.WatchFace {
         }
     }
 
-    // Écrit un mot centré sur la ligne y (px de référence), incliné de -6°
+    // Lissage de Chaikin : arrondit une polyligne (x0, y0, x1, y1, ...)
+    function chaikin(p as Array<Float>) as Array<Float> {
+        var n = p.size() / 2;
+        if (n < 3) { return p; }
+        var out = [p[0], p[1]] as Array<Float>;
+        for (var i = 0; i < n - 1; i++) {
+            var x0 = p[2 * i];
+            var y0 = p[2 * i + 1];
+            var x1 = p[2 * i + 2];
+            var y1 = p[2 * i + 3];
+            out.add(0.75 * x0 + 0.25 * x1); out.add(0.75 * y0 + 0.25 * y1);
+            out.add(0.25 * x0 + 0.75 * x1); out.add(0.25 * y0 + 0.75 * y1);
+        }
+        out.add(p[2 * n - 2]); out.add(p[2 * n - 1]);
+        return out;
+    }
+
+    // Écrit un mot à la main, centré sur la ligne y (px de référence), penché de -6°
     function drawWord(dc as Dc, word as String, scale as Float, y as Float, off as Float) as Void {
         var k = scale * _s;
-        var letterW = 10.0;
-        var gapW = 4.5;
+        var gapW = 3.5;
         var chars = word.toCharArray();
-        var totalW = (chars.size() * (letterW + gapW) - gapW) * k;
-        var pen = (2.6 * k).toNumber();
+        var totalW = -gapW;
+        for (var i = 0; i < chars.size(); i++) {
+            var a = ADV[chars[i].toString()];
+            totalW += (a != null ? a : 11.0) + gapW;
+        }
+        totalW *= k;
+        var pen = (2.4 * k).toNumber();
         var rad = pen / 2.0;
         var ang = Math.toRadians(-6.0);
         var cs = Math.cos(ang);
         var sn = Math.sin(ang);
 
+        var ox = -totalW / 2;
         for (var i = 0; i < chars.size(); i++) {
             var key = chars[i].toString();
-            var strokes = GLYPHS[key] as Array<Array<Number>>;
-            var jitter = ((i % 2 == 0) ? -1.0 : 1.0) * k * 0.6;
-            var ox = -totalW / 2 + i * (letterW + gapW) * k;
-            var oy = y * _s - 7.0 * k + jitter;
+            var strokes = GLYPHS[key] as Array<Array<Numeric>>;
+            var adv = ADV[key];
+            if (adv == null) { adv = 11.0; }
+            var v = i % 5;
+            var ls = VAR_SC[v];
+            var lr = Math.toRadians(VAR_ROT[v]);
+            var lc = Math.cos(lr);
+            var lsn = Math.sin(lr);
+            var oy = y * _s + VAR_DY[v] * k;
 
+            // Transforme un point de la grille (u, w) en coordonnées écran
             dc.setPenWidth(pen);
             for (var s = 0; s < strokes.size(); s++) {
-                var pts = strokes[s];
-                var prev = null;
+                var src = strokes[s];
+                var pts = [] as Array<Float>;
+                for (var j = 0; j < src.size(); j += 2) {
+                    var u = (src[j] - adv / 2) * ls;     // centre de la lettre
+                    var w = (src[j + 1] - 7.0) * ls;
+                    var lx = ox + (adv / 2 + u * lc - w * lsn) * k;
+                    var ly = oy + (u * lsn + w * lc) * k;
+                    pts.add(_cx + lx * cs - ly * sn + off);
+                    pts.add(_cy + lx * sn + ly * cs + off);
+                }
+                pts = chaikin(chaikin(pts));
                 for (var j = 0; j < pts.size(); j += 2) {
-                    var lx = ox + pts[j] * k;
-                    var ly = oy + pts[j + 1] * k;
-                    var px = _cx + lx * cs - ly * sn + off;
-                    var py = _cy + lx * sn + ly * cs + off;
-                    dc.fillCircle(px, py, rad);
-                    if (prev != null) {
-                        dc.drawLine(prev[0], prev[1], px, py);
+                    dc.fillCircle(pts[j], pts[j + 1], rad);
+                    if (j > 0) {
+                        dc.drawLine(pts[j - 2], pts[j - 1], pts[j], pts[j + 1]);
                     }
-                    prev = [px, py];
                 }
             }
 
-            // Coulures : tombent à la verticale de l'écran, finies par une goutte
-            var drips = DRIPS[key] as Array<Array<Number>>;
+            // Petites coulures de marqueur
+            var drips = DRIPS[key] as Array<Array<Numeric>>;
             dc.setPenWidth((pen * 0.55).toNumber());
             for (var d = 0; d < drips.size(); d++) {
                 var dx = ox + drips[d][0] * k;
-                var dy = oy + drips[d][1] * k;
+                var dy = oy + (drips[d][1] - 7.0) * ls * k;
                 var qx = _cx + dx * cs - dy * sn + off;
                 var qy = _cy + dx * sn + dy * cs + off;
                 var ey = qy + drips[d][2] * k;
                 dc.drawLine(qx, qy, qx, ey);
                 dc.fillCircle(qx, ey, rad * 0.6);
             }
+            ox += (adv + gapW) * k;
         }
         dc.setPenWidth(1);
     }
 
     // ---------- Date et température ----------
 
-    // Texte simple, sans cadre
-    function drawWindow(dc as Dc, y as Float, txt as String) as Void {
-        var font = Graphics.FONT_XTINY;
+    // Petit texte discret, police serif grasse du projet
+    function drawSmall(dc as Dc, y as Float, txt as String) as Void {
+        var font = (_serif != null) ? _serif : Graphics.FONT_XTINY;
         dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(_cx, y, font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // Température (police système) + état du ciel en majuscules à empattements
-    function drawWeather(dc as Dc, y as Float) as Void {
-        var temp = getTemperature();
-        var cond = getCondition();
-        var f1 = Graphics.FONT_XTINY;
-        var f2 = (_serif != null) ? _serif : f1;
-        var gap = (cond.length() > 0) ? 8 * _s : 0;
-        var w1 = dc.getTextWidthInPixels(temp, f1);
-        var w2 = dc.getTextWidthInPixels(cond, f2);
-        var x = _cx - (w1 + gap + w2) / 2;
-        var mid = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.setColor(C_INK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, f1, temp, mid);
-        dc.drawText(x + w1 + gap, y, f2, cond, mid);
+    // 3 premières lettres, sans point d'abréviation
+    function short3(v) as String {
+        var t = v.toString().toUpper();
+        var i = t.find(".");
+        if (i != null) { t = t.substring(0, i); }
+        return (t.length() > 3) ? t.substring(0, 3) : t;
     }
 
     function drawInfo(dc as Dc) as Void {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
-        var month = (info.month as String).toUpper();
-        if (month.length() > 3) {
-            month = month.substring(0, 3);
-        }
-        var date = Lang.format("$1$ $2$ $3$", [info.day_of_week, info.day, month]).toUpper();
-
-        drawWindow(dc, _cy + 82 * _s, date);
-        drawWeather(dc, _cy - 82 * _s);
+        var date = short3(info.day_of_week) + " " + info.day.toString() + " " + short3(info.month);
+        var cond = getCondition();
+        var top = getTemperature() + (cond.length() > 0 ? " " + cond : "");
+        drawSmall(dc, _cy + 80 * _s, date);
+        drawSmall(dc, _cy - 80 * _s, top);
     }
 
     // État du ciel en un mot court
